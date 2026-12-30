@@ -73,6 +73,22 @@ def selector(indices):
     return f'if(lt(n,{indices[mid]}),{selector(indices[:mid])},{selector(indices[mid:])})'
 
 
+def adjust_pq(shots):
+    """Approximate SDR contrast for PQ screen captures with ~100 nit UI white."""
+    corrected = shots.parent/'adjusted'
+    corrected.mkdir()
+    curve = "'255*pow(val/131,2)'"
+    vf = f'format=rgb24,lutrgb=r={curve}:g={curve}:b={curve}'
+    subprocess.run(FF + ['-i', str(shots/'%04d.jpg'), '-vf', vf,
+                         '-q:v', '2', str(corrected/'%04d.jpg')], check=True)
+    originals = list(shots.glob('*.jpg'))
+    if not all((corrected/p.name).is_file() for p in originals):
+        raise ValueError('Incomplete brightness correction')
+    for p in originals:
+        (corrected/p.name).replace(p)
+    corrected.rmdir()
+
+
 def export(base, args, folder):
     visits, count = scan(base, args)
     shots = folder/'screenshots'
@@ -89,6 +105,8 @@ def export(base, args, folder):
     filters.unlink()
     if any(not (folder/v['image']).is_file() for v in visits):
         raise ValueError('Missing screenshot')
+    if args.pq_screen:
+        adjust_pq(shots)
     data = dict(fps=args.fps, samples=count, unique=len(first), visits=visits)
     (folder/'timeline.json').write_text(json.dumps(data, indent=2))
     page = """<!doctype html><meta charset="utf-8">
@@ -125,6 +143,7 @@ def main():
     p.add_argument('--stable', type=int, default=2, help='consecutive matching samples (2)')
     p.add_argument('--pixels', type=int, default=18, help='changed thumbnail pixels (18)')
     p.add_argument('--ignore-top', type=float, default=4, help='top percent ignored for comparison (4)')
+    p.add_argument('--pq-screen', action='store_true', help='brighten dim PQ screen captures')
     p.add_argument('--zip', action='store_true', help='also package review.zip')
     a = p.parse_args()
     if not a.video.is_file() or not 1 <= a.fps <= 60 or a.stable < 1 or not 0 <= a.ignore_top <= 90 or not 1 <= a.pixels <= W*H:
