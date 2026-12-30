@@ -48,6 +48,10 @@ def scan(base, args):
             if len(frame) != size:
                 raise ValueError('Incomplete video sample')
             pixels = frame[int(H*args.ignore_top/100)*W*3:]
+            # Compare dispersed rows first so shared headers rarely delay rejection.
+            row = W*3
+            pixels = b''.join(pixels[i:i+row] for offset in range(0, row*17, row)
+                              for i in range(offset, len(pixels), row*17))
             if anchor is None or not similar(anchor, pixels, args.pixels):
                 start, anchor = n, pixels
             if n == 0 or n-start+1 == args.stable:
@@ -61,6 +65,14 @@ def scan(base, args):
     return visits, n
 
 
+def selector(indices):
+    # Keep the expression tree shallow enough for long recordings.
+    if len(indices) == 1:
+        return f'eq(n,{indices[0]})'
+    mid = len(indices)//2
+    return f'if(lt(n,{indices[mid]}),{selector(indices[:mid])},{selector(indices[mid:])})'
+
+
 def export(base, args, folder):
     visits, count = scan(base, args)
     shots = folder/'screenshots'
@@ -69,7 +81,7 @@ def export(base, args, folder):
     for v in visits:
         first.setdefault(v['state'], v['sample'])
     # A second pass avoids saving thousands of intermediate full-size files.
-    expr = '+'.join(f'eq(n,{n})' for n in first.values())
+    expr = selector(list(first.values()))
     filters = folder/'select.txt'
     filters.write_text(f"fps={args.fps},select='{expr}',scale='min(1080,iw)':-2")
     subprocess.run(base + ['-/filter:v', str(filters), '-fps_mode', 'vfr',
