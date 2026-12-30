@@ -17,7 +17,7 @@ class Extraction(unittest.TestCase):
                       "drawbox=x=0:y=90:w=300:h=500:c=red:t=fill:enable='between(t,3,3.24)',"
                       "drawbox=x=0:y=90:w=300:h=500:c=blue:t=fill:enable='gte(t,4.75)'")
             subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', source, str(video)], check=True)
-            cmd = [sys.executable, 'screenstep.py', str(video), '--zip']
+            cmd = [sys.executable, 'screenstep.py', str(video), '--zip', '--pq-screen']
             subprocess.run(cmd, check=True)
             out = video.parent/'my test-steps'
             with zipfile.ZipFile(out/'review.zip') as z:
