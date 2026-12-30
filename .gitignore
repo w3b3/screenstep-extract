@@ -1,0 +1,12 @@
+__pycache__/
+.DS_Store
+*.[mM][oO][vV]
+*.[mM][pP]4
+*.m4v
+*.webm
+*.jpg
+*.png
+*.zip
+timeline.json
+storyboard.html
+*-steps/
