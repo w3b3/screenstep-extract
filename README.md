@@ -23,6 +23,7 @@ Review the storyboard before sharing. Click a screenshot for the larger version.
 | Goal | Options | Tradeoff |
 | --- | --- | --- |
 | Detailed walkthrough | defaults | Can capture typing and scrolling pauses |
+| Dim HDR screenshots | --pq-screen | Approximate contrast correction for PQ phone screens. Can clip highlights and change colours. Leave off for SDR. |
 | Short overview | --stable 4 --pixels 90 | May miss checkboxes and brief errors |
 | Catch brief messages | --fps 8 --stable 2 --pixels 10 | More noise and processing |
 | Include changes near the top | --ignore-top 0 | Clock changes can produce extra screens |
