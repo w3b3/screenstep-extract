@@ -38,3 +38,14 @@ class Extraction(unittest.TestCase):
             r = subprocess.run([sys.executable, 'screenstep.py', str(bad)], capture_output=True)
             self.assertNotEqual(r.returncode, 0)
             self.assertFalse((bad.parent/'broken-steps').exists())
+
+    def test_long_selector(self):
+        from screenstep import selector
+        with tempfile.TemporaryDirectory() as tmp:
+            filters = Path(tmp)/'filter.txt'
+            filters.write_text(f"select='{selector(list(range(0, 2000, 2)))}'")
+            result = subprocess.run(
+                ['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=s=16x16:r=20:d=100',
+                 '-/filter:v', str(filters), '-fps_mode', 'vfr', '-f', 'rawvideo',
+                 '-pix_fmt', 'gray', 'pipe:1'], capture_output=True, check=True)
+            self.assertEqual(len(result.stdout), 1000*16*16)
